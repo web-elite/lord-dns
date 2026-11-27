@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -49,4 +50,11 @@ func(s *Server)logout(w http.ResponseWriter,r *http.Request){
 	if r.ParseForm()!=nil||!s.validCSRF(r,session){http.Error(w,"invalid CSRF token",403);return}
 	if c,e:=r.Cookie("lord_session");e==nil{_ = s.store.DeleteSession(tokenHash(c.Value))}
 	s.clearCookie(w,"lord_session");http.Redirect(w,r,"/login",http.StatusSeeOther)
+}
+ 
+func clientIP(r *http.Request)string{
+	host,_,err:=net.SplitHostPort(r.RemoteAddr);if err!=nil{host=r.RemoteAddr}
+	peer:=net.ParseIP(strings.Trim(host,"[]"));if peer==nil{return ""}
+	if peer.IsLoopback(){if forwarded:=net.ParseIP(strings.TrimSpace(r.Header.Get("X-Real-IP")));forwarded!=nil{return forwarded.String()}}
+	return peer.String()
 }
