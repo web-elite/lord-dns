@@ -1,0 +1,27 @@
+[Unit]
+Description=Lord DNS lightweight control panel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=lorddns
+Group=lorddns
+EnvironmentFile=/etc/lord-dns/panel.env
+ExecStart=/usr/local/bin/lord-dns-panel
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ReadWritePaths=/var/lib/lord-dns
+MemoryMax=160M
+TasksMax=64
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target
