@@ -3,6 +3,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"net"
 	"os"
 	"path/filepath"
 	"sort"
@@ -15,12 +16,14 @@ var (
 	bSessions=[]byte("sessions")
 	bGames=[]byte("games")
 	bRules=[]byte("rules")
+	bIPs=[]byte("client_ips")
 	bMeta=[]byte("meta")
 )
 type Store struct{db *bbolt.DB}
 type Admin struct{ID uint64;Username string;PasswordHash []byte;CreatedAt time.Time}
 type Session struct{AdminID uint64;CSRF string;ExpiresAt time.Time}
 type Game struct{ID uint64;Name string;Slug string;Enabled bool;CreatedAt time.Time}
+type IPRegistration struct{IP string;FirstSeen time.Time;LastSeen time.Time}
 type Rule struct{
 	ID uint64 `json:"id"`
 	GameID uint64 `json:"game_id"`
@@ -36,14 +39,14 @@ type Rule struct{
 	GameName string `json:"-"`
 	CreatedAt time.Time `json:"-"`
 }
-type Dashboard struct{Games []Game;Rules []Rule;Version uint64}
+type Dashboard struct{Games []Game;Rules []Rule;IPs []IPRegistration;Version uint64}
 func Open(path string)(*Store,error){
 	if path!=":memory:"{if err:=os.MkdirAll(filepath.Dir(path),0750);err!=nil{return nil,err}}
 	db,err:=bbolt.Open(path,0600,&bbolt.Options{Timeout:2*time.Second,InitialMmapSize:16<<20})
 	if err!=nil{return nil,err}
 	s:=&Store{db:db}
 	if err=s.db.Update(func(tx *bbolt.Tx)error{
-		for _,name:=range [][]byte{bAdmins,bSessions,bGames,bRules,bMeta}{if _,e:=tx.CreateBucketIfNotExists(name);e!=nil{return e}}
+		for _,name:=range [][]byte{bAdmins,bSessions,bGames,bRules,bIPs,bMeta}{if _,e:=tx.CreateBucketIfNotExists(name);e!=nil{return e}}
 		meta:=tx.Bucket(bMeta);if meta.Get([]byte("config_version"))==nil{if e:=meta.Put([]byte("config_version"),u64(1));e!=nil{return e}}
 		for _,key:=range [][]byte{[]byte("next_game_id"),[]byte("next_rule_id")}{if meta.Get(key)==nil{if e:=meta.Put(key,u64(1));e!=nil{return e}}}
 		return nil
@@ -81,6 +84,25 @@ func(s *Store)SessionByHash(hash string)(Session,error){
 	return out,err
 }
 func(s *Store)DeleteSession(hash string)error{return s.db.Update(func(tx *bbolt.Tx)error{return tx.Bucket(bSessions).Delete([]byte(hash))})}
+func(s *Store)RegisterIP(value string)error{
+	ip:=net.ParseIP(value);if ip==nil{return errors.New("invalid IP address")};value=ip.String()
+	return s.db.Update(func(tx *bbolt.Tx)error{
+		b:=tx.Bucket(bIPs);now:=time.Now().UTC()
+		if raw:=b.Get([]byte(value));raw!=nil{var item IPRegistration;if err:=json.Unmarshal(raw,&item);err!=nil{return err};item.LastSeen=now;return putJSON(b,[]byte(value),item)}
+		if b.Stats().KeyN>=10000{return errors.New("registered IP capacity reached")}
+		return putJSON(b,[]byte(value),IPRegistration{IP:value,FirstSeen:now,LastSeen:now})
+	})
+}
+func(s *Store)DeleteIP(value string)error{
+	ip:=net.ParseIP(value);if ip==nil{return errors.New("invalid IP address")};value=ip.String()
+	return s.db.Update(func(tx *bbolt.Tx)error{
+		if err:=tx.Bucket(bIPs).Delete([]byte(value));err!=nil{return err}
+		rules:=tx.Bucket(bRules);var keys [][]byte
+		if err:=rules.ForEach(func(k,v []byte)error{var r Rule;if e:=json.Unmarshal(v,&r);e!=nil{return e};if r.Scope=="registered"&&r.ClientIP==value{keys=append(keys,append([]byte(nil),k...))};return nil});err!=nil{return err}
+		for _,k:=range keys{if err:=rules.Delete(k);err!=nil{return err}}
+		return bump(tx.Bucket(bMeta))
+	})
+}
 func(s *Store)CreateGame(name,slug string)error{
 	return s.db.Update(func(tx *bbolt.Tx)error{
 		meta:=tx.Bucket(bMeta);id:=readU64(meta.Get([]byte("next_game_id")));if id==0{id=1}
@@ -115,15 +137,17 @@ func(s *Store)DeleteGame(id uint64)error{
 	})
 }
 func(s *Store)Dashboard()(Dashboard,error){
-	out:=Dashboard{Games:[]Game{},Rules:[]Rule{}}
+	out:=Dashboard{Games:[]Game{},Rules:[]Rule{},IPs:[]IPRegistration{}}
 	err:=s.db.View(func(tx *bbolt.Tx)error{
 		meta:=tx.Bucket(bMeta);out.Version=readU64(meta.Get([]byte("config_version")))
 		games:=map[uint64]Game{}
 		if err:=tx.Bucket(bGames).ForEach(func(_,v []byte)error{var g Game;if e:=json.Unmarshal(v,&g);e!=nil{return e};games[g.ID]=g;out.Games=append(out.Games,g);return nil});err!=nil{return err}
-		return tx.Bucket(bRules).ForEach(func(_,v []byte)error{var r Rule;if e:=json.Unmarshal(v,&r);e!=nil{return e};if g,ok:=games[r.GameID];ok{r.GameName=g.Name};out.Rules=append(out.Rules,r);return nil})
+		if err:=tx.Bucket(bRules).ForEach(func(_,v []byte)error{var r Rule;if e:=json.Unmarshal(v,&r);e!=nil{return e};if g,ok:=games[r.GameID];ok{r.GameName=g.Name};out.Rules=append(out.Rules,r);return nil});err!=nil{return err}
+		return tx.Bucket(bIPs).ForEach(func(_,v []byte)error{var item IPRegistration;if e:=json.Unmarshal(v,&item);e!=nil{return e};out.IPs=append(out.IPs,item);return nil})
 	})
 	sort.Slice(out.Games,func(i,j int)bool{return out.Games[i].ID<out.Games[j].ID})
 	sort.Slice(out.Rules,func(i,j int)bool{return out.Rules[i].ID>out.Rules[j].ID})
+	sort.Slice(out.IPs,func(i,j int)bool{return out.IPs[i].LastSeen.After(out.IPs[j].LastSeen)})
 	return out,err
 }
 func(s *Store)ConfigSnapshot() (uint64,[]Rule,error){
