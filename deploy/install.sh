@@ -14,7 +14,6 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 curl -fsSL "https://go.dev/dl/$GO_TARBALL" -o "$tmp/go.tgz"
 rm -rf /usr/local/go
-tar -C /usr/local -xzf "$tmp/go.tgz"
 export PATH="/usr/local/go/bin:$PATH"
 export GOMODCACHE="$tmp/modcache" GOCACHE="$tmp/buildcache" GOMAXPROCS=1 GOFLAGS=-p=1
 cd "$(git rev-parse --show-toplevel)"
