@@ -1,48 +1,41 @@
 # Lord DNS
 
-پنل مدیریت ساده و کم‌مصرف برای پروژه Lord DNS؛ Go، HTML templates و bbolt. بدون Laravel، Filament، MySQL، Redis، Docker یا Node.js.
+پنل مدیریت سبک Lord DNS؛ نوشته‌شده با Go، HTML templates و bbolt. بدون Laravel، MySQL، Redis، Docker یا Node.js.
 
-## امکانات نسخه اولیه
+## نصب یک‌خطی روی Ubuntu 24.04
 
-- ورود ادمین با رمز عبور bcrypt و نشست امن
-- مدیریت بازی‌ها و دامنه‌ها
-- تعریف Rule عمومی و Rule اختصاصی برای IP ثبت‌شده
-- ثبت خودکار IP فعلی کاربران در مسیر `/register-ip` و امکان وارد کردن IP دستی
-- فعال/غیرفعال‌سازی و حذف Ruleها
-- API امن `GET /api/v1/config` با Bearer token و امضای Ed25519 برای DNS Core
-- ذخیره‌سازی در یک فایل bbolt؛ بدون دیتابیس جداگانه
-
-## توسعه محلی
+این دستور را روی سرور ایران اجرا کنید؛ نصب‌کننده تنظیمات ادمین را می‌پرسد، کلیدهای امضا و Node Token را می‌سازد، باینری را نصب می‌کند و سرویس systemd را فعال و اجرا می‌کند:
 
 ```bash
+curl -fsSL https://raw.githubusercontent.com/web-elite/lord-dns/main/install.sh | sudo bash
+```
+
+بعد از نصب پنل روی `127.0.0.1:8787` گوش می‌دهد. برای دسترسی عمومی، یک Reverse Proxy مثل Nginx یا Caddy با HTTPS روی دامنه خود تنظیم کنید. مقدار `LORD_COOKIE_SECURE=true` برای HTTPS است.
+
+نصب‌کننده در پایان `LORD_DNS_NODE_TOKEN` و `LORD_DNS_PUBLIC_KEY` را نمایش می‌دهد؛ این دو مقدار را برای نصب Core ایران نگه دارید. کلید خصوصی فقط در `/etc/lord-dns/panel.env` باقی می‌ماند.
+
+## مدیریت سرویس
+
+```bash
+sudo systemctl status lord-dns-panel
+sudo journalctl -u lord-dns-panel -f
+sudo systemctl restart lord-dns-panel
+```
+
+سرویس با `Restart=always` اجرا می‌شود و پس از reboot به‌صورت خودکار بالا می‌آید.
+
+## نصب دستی / توسعه
+
+```bash
+go test ./...
 go run ./cmd/keygen
-export LORD_ADMIN_PASSWORD='use-a-strong-password-here'
-export LORD_NODE_TOKEN="$(openssl rand -hex 32)"
-export LORD_SIGNING_PRIVATE_KEY='paste-private-key-from-keygen'
-export LORD_DB_PATH='./data/lord-dns.db'
-export LORD_COOKIE_SECURE=false
 go run ./cmd/panel
 ```
 
-پنل روی `http://127.0.0.1:8787` اجرا می‌شود. برای ثبت IP فعلی، صفحه `/register-ip` را باز کنید.
+پنل از bbolt در یک فایل محلی استفاده می‌کند. API پیکربندی با Bearer token محافظت شده و Snapshot را با Ed25519 امضا می‌کند.
 
-## نصب روی سرور ایران
-
-راهنما: [`docs/INSTALL-IRAN.md`](docs/INSTALL-IRAN.md)
-
-```bash
-sudo apt-get update && sudo apt-get install -y git
-git clone https://github.com/web-elite/lord-dns.git
-cd lord-dns
-sudo bash deploy/install.sh
-```
-
-## DNS Core
+## Core
 
 مخزن موتور DNS و Relay: https://github.com/web-elite/lord-dns-core
 
-> این نسخه حساب وب مستقل برای هر مشتری، پرداخت و اپلیکیشن ویندوز ندارد. Ruleهای registered بر اساس IP عمومی مبدأ اعمال می‌شوند؛ CGNAT ممکن است چند کاربر را پشت یک IP قرار دهد.
-
-## License
-
-MIT
+License: MIT
