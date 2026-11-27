@@ -18,6 +18,8 @@ func(s *Server)Handler()http.Handler{return s.securityHeaders(s.mux)}
 func(s *Server)routes(){
 	s.mux.HandleFunc("GET /healthz",s.health)
 	s.mux.HandleFunc("GET /static/",s.static)
+	s.mux.HandleFunc("GET /register-ip",s.ipRegisterPage)
+	s.mux.HandleFunc("POST /register-ip",s.ipRegister)
 	s.mux.HandleFunc("GET /login",s.loginPage)
 	s.mux.HandleFunc("POST /login",s.login)
 	s.mux.HandleFunc("POST /logout",s.logout)
@@ -27,6 +29,7 @@ func(s *Server)routes(){
 	s.mux.HandleFunc("POST /rules",s.addRule)
 	s.mux.HandleFunc("POST /rules/{id}/toggle",s.toggleRule)
 	s.mux.HandleFunc("POST /rules/{id}/delete",s.deleteRule)
+	s.mux.HandleFunc("POST /ips/delete",s.deleteIP)
 	s.mux.HandleFunc("GET /api/v1/config",s.exportConfig)
 }
 func(s *Server)render(w http.ResponseWriter,name string,data any){
