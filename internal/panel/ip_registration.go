@@ -18,6 +18,7 @@ func(s *Server)ipRegister(w http.ResponseWriter,r *http.Request){
 	cookie,err:=r.Cookie("lord_ip_csrf")
 	if err!=nil||subtle.ConstantTimeCompare([]byte(cookie.Value),[]byte(r.FormValue("csrf")))!=1{http.Error(w,"invalid CSRF token",403);return}
 	ip:=clientIP(r)
+	if !s.ipLimiter.Allow(ip) { http.Error(w,"IP registration is rate limited; try again later",http.StatusTooManyRequests); return }
 	if net.ParseIP(ip)==nil{http.Error(w,"could not detect a valid client IP",400);return}
 	if err=s.store.RegisterIP(ip);err!=nil{http.Error(w,"could not register IP: "+err.Error(),400);return}
 	s.clearCookie(w,"lord_ip_csrf")
