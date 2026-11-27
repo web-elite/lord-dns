@@ -1,13 +1,14 @@
 {{define "content"}}
 <header class="topbar">
   <div class="brand"><span class="mark">L</span><div><h1>Lord DNS</h1><p>کنترل‌پنل سبک</p></div></div>
-  <div class="top-actions"><span class="muted">{{.Username}}</span><form method="post" action="/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="ghost" type="submit">خروج</button></form></div>
+  <div class="top-actions"><a class="link-button" href="/register-ip">صفحه ثبت IP کاربران</a><span class="muted">{{.Username}}</span><form method="post" action="/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="ghost" type="submit">خروج</button></form></div>
 </header>
 {{if .Success}}<div class="notice success">عملیات با موفقیت انجام شد.</div>{{end}}
 {{if .Error}}<div class="notice error">{{.Error}}</div>{{end}}
 <section class="stats">
   <div class="stat card"><span>بازی‌ها</span><strong>{{len .Games}}</strong></div>
   <div class="stat card"><span>قوانین دامنه</span><strong>{{len .Rules}}</strong></div>
+  <div class="stat card"><span>IPهای ثبت‌شده</span><strong>{{len .IPs}}</strong></div>
   <div class="stat card"><span>نسخه تنظیمات</span><strong>{{.Version}}</strong></div>
 </section>
 <section class="grid">
@@ -33,7 +34,7 @@
       <div class="row"><label>نوع رکورد<select name="record_type"><option>A</option><option>AAAA</option></select></label><label>عملیات<select name="action"><option value="override">تغییر IP</option><option value="block">مسدودسازی</option></select></label></div>
       <label>IP مقصد (برای تغییر IP)<input name="value" placeholder="203.0.113.10"></label>
       <label>دسترسی<select name="scope"><option value="public">عمومی</option><option value="registered">کاربر ثبت‌شده با IP</option></select></label>
-      <label>IP کاربر (برای حالت ثبت‌شده)<input name="client_ip" placeholder="198.51.100.20"></label>
+      <label>IP کاربر (برای حالت ثبت‌شده)<input name="client_ip" list="registered-ips" placeholder="198.51.100.20"><datalist id="registered-ips">{{range .IPs}}<option value="{{.IP}}"></option>{{end}}</datalist></label>
       <div class="row"><label>TTL (ثانیه)<input name="ttl" type="number" min="1" max="86400" value="60"></label><label class="check"><input name="include_subdomains" type="checkbox" checked> شامل زیردامنه‌ها</label></div>
       <button class="primary" type="submit">ثبت قانون</button>
     </form>
@@ -47,6 +48,12 @@
   <form method="post" action="/rules/{{.ID}}/toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost small" type="submit">{{if .Enabled}}غیرفعال‌سازی{{else}}فعال‌سازی{{end}}</button></form>
   <form method="post" action="/rules/{{.ID}}/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger small" type="submit">حذف</button></form>
   </div></td></tr>{{else}}<tr><td colspan="7" class="empty">هنوز قانونی ثبت نشده است.</td></tr>{{end}}
+  </tbody></table></div>
+</section>
+<section class="card rules">
+  <div class="section-title"><div><h2>IPهای ثبت‌شده</h2><p class="muted">کاربر می‌تواند از صفحه عمومی، IP فعلی خود را ثبت کند.</p></div></div>
+  <div class="table-wrap"><table><thead><tr><th>IP</th><th>آخرین ثبت</th><th>مدیریت</th></tr></thead><tbody>
+  {{range .IPs}}<tr><td dir="ltr">{{.IP}}</td><td dir="ltr">{{.LastSeen.Format "2006-01-02 15:04"}}</td><td><form method="post" action="/ips/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="ip" value="{{.IP}}"><button class="danger small" type="submit">حذف IP و Ruleهای آن</button></form></td></tr>{{else}}<tr><td colspan="3" class="empty">هنوز IPای ثبت نشده است.</td></tr>{{end}}
   </tbody></table></div>
 </section>
 <footer>Lord DNS · Config API: <code dir="ltr">/api/v1/config</code></footer>
