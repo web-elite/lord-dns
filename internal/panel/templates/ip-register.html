@@ -1,0 +1,14 @@
+{{define "content"}}
+<section class="login card">
+  <div class="brand"><span class="mark">L</span><div><h1>ثبت IP در Lord DNS</h1><p>ثبت IP فعلی برای قوانین اختصاصی</p></div></div>
+  {{if .Success}}<div class="notice success">IP شما با موفقیت ثبت شد. ادمین می‌تواند برای آن Rule اختصاصی بسازد.</div>{{end}}
+  {{if .Valid}}
+    <div class="ip-value"><span>IP شناسایی‌شده</span><strong dir="ltr">{{.IP}}</strong></div>
+    <form method="post" action="/register-ip"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="primary" type="submit">ثبت IP فعلی من</button></form>
+  {{else}}
+    <div class="notice error">امکان تشخیص IP عمومی معتبر وجود ندارد. اتصال و تنظیم Reverse Proxy را بررسی کنید.</div>
+  {{end}}
+  <p class="muted note">این صفحه فقط IP مبدأ اتصال را ثبت می‌کند. رمز عبور یا اطلاعات شخصی دریافت نمی‌شود.</p>
+  <a class="back-link" href="/">بازگشت به پنل مدیریت</a>
+</section>
+{{end}}
