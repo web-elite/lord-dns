@@ -18,6 +18,7 @@ export PATH="/usr/local/go/bin:$PATH"
 export GOMODCACHE="$tmp/modcache" GOCACHE="$tmp/buildcache" GOMAXPROCS=1 GOFLAGS=-p=1
 cd "$(git rev-parse --show-toplevel)"
 go mod tidy
+gofmt -w cmd internal
 mkdir -p bin
 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/lord-dns-panel ./cmd/panel
 install -o root -g root -m 0755 bin/lord-dns-panel /usr/local/bin/lord-dns-panel
