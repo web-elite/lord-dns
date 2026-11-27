@@ -1,15 +1,16 @@
 # Lord DNS
 
-پنل مدیریت ساده و کم‌مصرف برای پروژه Lord DNS. ساخته‌شده با Go، HTML templates و bbolt؛ بدون Laravel، Filament، MySQL، Redis، Docker یا Node.js.
+پنل مدیریت ساده و کم‌مصرف برای پروژه Lord DNS؛ Go، HTML templates و bbolt. بدون Laravel، Filament، MySQL، Redis، Docker یا Node.js.
 
-## اجزای پروژه
+## امکانات نسخه اولیه
 
-- Go `net/http` و `html/template` برای پنل
-- bbolt برای ذخیره‌سازی در یک فایل محلی
-- bcrypt برای رمز عبور ادمین
-- Ed25519 برای امضای تنظیمات DNS
-- API امن `GET /api/v1/config` برای DNS Core
-- پشتیبانی از بازی‌ها، دامنه‌ها، Ruleهای عمومی و Ruleهای مختص IP
+- ورود ادمین با رمز عبور bcrypt و نشست امن
+- مدیریت بازی‌ها و دامنه‌ها
+- تعریف Rule عمومی و Rule اختصاصی برای IP ثبت‌شده
+- ثبت خودکار IP فعلی کاربران در مسیر `/register-ip` و امکان وارد کردن IP دستی
+- فعال/غیرفعال‌سازی و حذف Ruleها
+- API امن `GET /api/v1/config` با Bearer token و امضای Ed25519 برای DNS Core
+- ذخیره‌سازی در یک فایل bbolt؛ بدون دیتابیس جداگانه
 
 ## توسعه محلی
 
@@ -23,24 +24,24 @@ export LORD_COOKIE_SECURE=false
 go run ./cmd/panel
 ```
 
-پنل روی `http://127.0.0.1:8787` اجرا می‌شود.
+پنل روی `http://127.0.0.1:8787` اجرا می‌شود. برای ثبت IP فعلی، صفحه `/register-ip` را باز کنید.
 
 ## نصب روی سرور ایران
 
-راهنمای کامل: [`docs/INSTALL-IRAN.md`](docs/INSTALL-IRAN.md)
+راهنما: [`docs/INSTALL-IRAN.md`](docs/INSTALL-IRAN.md)
 
 ```bash
 sudo apt-get update && sudo apt-get install -y git
- git clone https://github.com/web-elite/lord-dns.git
+git clone https://github.com/web-elite/lord-dns.git
 cd lord-dns
 sudo bash deploy/install.sh
 ```
 
-## مخزن موتور DNS
+## DNS Core
 
-https://github.com/web-elite/lord-dns-core
+مخزن موتور DNS و Relay: https://github.com/web-elite/lord-dns-core
 
-> این مخزن در فاز اولیه پنل ادمین را ارائه می‌کند. ایجاد حساب کاربری مشتری، پرداخت و اپلیکیشن ویندوز در محدوده نسخه اول نیست.
+> این نسخه حساب وب مستقل برای هر مشتری، پرداخت و اپلیکیشن ویندوز ندارد. Ruleهای registered بر اساس IP عمومی مبدأ اعمال می‌شوند؛ CGNAT ممکن است چند کاربر را پشت یک IP قرار دهد.
 
 ## License
 
