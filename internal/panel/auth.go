@@ -20,6 +20,7 @@ func(s *Server)loginPage(w http.ResponseWriter,r *http.Request){
 	s.render(w,"login",map[string]any{"CSRF":csrf,"Error":r.URL.Query().Get("error")=="1"})
 }
 func(s *Server)login(w http.ResponseWriter,r *http.Request){
+	if !s.loginLimiter.Allow(clientIP(r)) { http.Error(w,"too many login attempts; try again later",http.StatusTooManyRequests); return }
 	r.Body=http.MaxBytesReader(w,r.Body,16<<10);if err:=r.ParseForm();err!=nil{http.Error(w,"invalid form",400);return}
 	cookie,err:=r.Cookie("lord_login_csrf")
 	if err!=nil||subtle.ConstantTimeCompare([]byte(cookie.Value),[]byte(r.FormValue("csrf")))!=1{http.Error(w,"invalid CSRF token",403);return}
