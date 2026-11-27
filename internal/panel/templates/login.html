@@ -1,0 +1,12 @@
+{{define "content"}}
+<section class="login card">
+  <div class="brand"><span class="mark">L</span><div><h1>Lord DNS</h1><p>پنل مدیریت DNS</p></div></div>
+  {{if .Error}}<div class="notice error">نام کاربری یا رمز عبور اشتباه است.</div>{{end}}
+  <form method="post" action="/login">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label>نام کاربری<input name="username" autocomplete="username" required autofocus></label>
+    <label>رمز عبور<input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="primary" type="submit">ورود به پنل</button>
+  </form>
+</section>
+{{end}}

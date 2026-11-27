@@ -1,0 +1,53 @@
+{{define "content"}}
+<header class="topbar">
+  <div class="brand"><span class="mark">L</span><div><h1>Lord DNS</h1><p>کنترل‌پنل سبک</p></div></div>
+  <div class="top-actions"><span class="muted">{{.Username}}</span><form method="post" action="/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="ghost" type="submit">خروج</button></form></div>
+</header>
+{{if .Success}}<div class="notice success">عملیات با موفقیت انجام شد.</div>{{end}}
+{{if .Error}}<div class="notice error">{{.Error}}</div>{{end}}
+<section class="stats">
+  <div class="stat card"><span>بازی‌ها</span><strong>{{len .Games}}</strong></div>
+  <div class="stat card"><span>قوانین دامنه</span><strong>{{len .Rules}}</strong></div>
+  <div class="stat card"><span>نسخه تنظیمات</span><strong>{{.Version}}</strong></div>
+</section>
+<section class="grid">
+  <div class="card">
+    <h2>افزودن بازی</h2>
+    <form method="post" action="/games">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <label>نام بازی یا پلتفرم<input name="name" maxlength="100" placeholder="Steam" required></label>
+      <label>شناسه اختیاری<input name="slug" placeholder="steam"></label>
+      <button class="primary" type="submit">ثبت بازی</button>
+    </form>
+    <div class="list compact">
+      {{range .Games}}<div class="line"><div><b>{{.Name}}</b><small>{{.Slug}}</small></div><form method="post" action="/games/{{.ID}}/delete" onsubmit="return confirm('حذف بازی باعث حذف قوانین آن هم می‌شود. ادامه؟')"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger small" type="submit">حذف</button></form></div>{{else}}<p class="muted">هنوز بازی‌ای ثبت نشده است.</p>{{end}}
+    </div>
+  </div>
+  <div class="card">
+    <h2>افزودن قانون DNS</h2>
+    {{if .Games}}
+    <form method="post" action="/rules">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <label>بازی<select name="game_id" required>{{range .Games}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></label>
+      <label>دامنه<input name="domain" placeholder="example.com" required></label>
+      <div class="row"><label>نوع رکورد<select name="record_type"><option>A</option><option>AAAA</option></select></label><label>عملیات<select name="action"><option value="override">تغییر IP</option><option value="block">مسدودسازی</option></select></label></div>
+      <label>IP مقصد (برای تغییر IP)<input name="value" placeholder="203.0.113.10"></label>
+      <label>دسترسی<select name="scope"><option value="public">عمومی</option><option value="registered">کاربر ثبت‌شده با IP</option></select></label>
+      <label>IP کاربر (برای حالت ثبت‌شده)<input name="client_ip" placeholder="198.51.100.20"></label>
+      <div class="row"><label>TTL (ثانیه)<input name="ttl" type="number" min="1" max="86400" value="60"></label><label class="check"><input name="include_subdomains" type="checkbox" checked> شامل زیردامنه‌ها</label></div>
+      <button class="primary" type="submit">ثبت قانون</button>
+    </form>
+    {{else}}<p class="muted">ابتدا یک بازی ثبت کنید.</p>{{end}}
+  </div>
+</section>
+<section class="card rules">
+  <div class="section-title"><div><h2>قوانین DNS</h2><p class="muted">تغییرات پس از دریافت Snapshot توسط DNS Node اعمال می‌شود.</p></div></div>
+  <div class="table-wrap"><table><thead><tr><th>دامنه</th><th>بازی</th><th>نوع</th><th>عملیات</th><th>دسترسی</th><th>وضعیت</th><th>مدیریت</th></tr></thead><tbody>
+  {{range .Rules}}<tr><td><b dir="ltr">{{.Domain}}</b><small>{{if .IncludeSubdomains}}زیردامنه‌ها نیز شامل می‌شوند{{end}}</small></td><td>{{.GameName}}</td><td>{{.RecordType}}</td><td>{{if eq .Action "override"}}<span dir="ltr">{{.Value}}</span>{{else}}Block{{end}}</td><td>{{if eq .Scope "public"}}عمومی{{else}}IP: <span dir="ltr">{{.ClientIP}}</span>{{end}}</td><td>{{if .Enabled}}<span class="pill on">فعال</span>{{else}}<span class="pill off">غیرفعال</span>{{end}}</td><td><div class="actions">
+  <form method="post" action="/rules/{{.ID}}/toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost small" type="submit">{{if .Enabled}}غیرفعال‌سازی{{else}}فعال‌سازی{{end}}</button></form>
+  <form method="post" action="/rules/{{.ID}}/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger small" type="submit">حذف</button></form>
+  </div></td></tr>{{else}}<tr><td colspan="7" class="empty">هنوز قانونی ثبت نشده است.</td></tr>{{end}}
+  </tbody></table></div>
+</section>
+<footer>Lord DNS · Config API: <code dir="ltr">/api/v1/config</code></footer>
+{{end}}
