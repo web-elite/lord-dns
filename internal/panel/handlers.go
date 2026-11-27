@@ -11,7 +11,7 @@ import (
 	"time"
 	"github.com/web-elite/lord-dns/internal/store"
 )
-type pageData struct{Username string;CSRF string;Games []store.Game;Rules []store.Rule;Version uint64;Error string;Success string}
+type pageData struct{Username string;CSRF string;Games []store.Game;Rules []store.Rule;IPs []store.IPRegistration;Version uint64;Error string;Success string}
 type exportRule struct{
 	Domain string `json:"domain"`
 	RecordType string `json:"record_type"`
@@ -32,7 +32,7 @@ func(s *Server)dashboard(w http.ResponseWriter,r *http.Request){
 	session,ok:=s.requireSession(w,r);if !ok{return}
 	user,err:=s.store.AdminByID(session.AdminID);if err!=nil{http.Error(w,"admin not found",500);return}
 	data,err:=s.store.Dashboard();if err!=nil{http.Error(w,"database error",500);return}
-	s.render(w,"dashboard",pageData{Username:user.Username,CSRF:session.CSRF,Games:data.Games,Rules:data.Rules,Version:data.Version,Error:r.URL.Query().Get("error"),Success:r.URL.Query().Get("ok")})
+	s.render(w,"dashboard",pageData{Username:user.Username,CSRF:session.CSRF,Games:data.Games,Rules:data.Rules,IPs:data.IPs,Version:data.Version,Error:r.URL.Query().Get("error"),Success:r.URL.Query().Get("ok")})
 }
 func(s *Server)addGame(w http.ResponseWriter,r *http.Request){
 	session,ok:=s.requireSession(w,r);if !ok{return};if !s.parseProtectedForm(w,r,session){return}
@@ -113,4 +113,11 @@ func slugify(v string)string{
 	v=strings.ToLower(strings.TrimSpace(v));var b strings.Builder;dash:=false
 	for _,c:=range v{if (c>='a'&&c<='z')||(c>='0'&&c<='9'){b.WriteRune(c);dash=false}else if !dash&&b.Len()>0{b.WriteByte('-');dash=true}}
 	return strings.Trim(b.String(),"-")
+}
+
+func(s *Server)deleteIP(w http.ResponseWriter,r *http.Request){
+	session,ok:=s.requireSession(w,r);if !ok{return};if !s.parseProtectedForm(w,r,session){return}
+	ip:=strings.TrimSpace(r.FormValue("ip"));if net.ParseIP(ip)==nil{http.Error(w,"invalid IP",400);return}
+	if err:=s.store.DeleteIP(ip);err!=nil{http.Error(w,"could not delete registered IP",500);return}
+	http.Redirect(w,r,"/?ok=ip-deleted",http.StatusSeeOther)
 }
