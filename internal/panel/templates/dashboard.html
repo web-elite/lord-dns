@@ -21,7 +21,7 @@
       <button class="primary" type="submit">ثبت بازی</button>
     </form>
     <div class="list compact">
-      {{range .Games}}<div class="line"><div><b>{{.Name}}</b><small>{{.Slug}}</small></div><form method="post" action="/games/{{.ID}}/delete" onsubmit="return confirm('حذف بازی باعث حذف قوانین آن هم می‌شود. ادامه؟')"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger small" type="submit">حذف</button></form></div>{{else}}<p class="muted">هنوز بازی‌ای ثبت نشده است.</p>{{end}}
+      {{range .Games}}<div class="line"><div><b>{{.Name}}</b><small>{{.Slug}}</small></div><form method="post" action="/games/{{.ID}}/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger small" type="submit">حذف</button></form></div>{{else}}<p class="muted">هنوز بازی‌ای ثبت نشده است.</p>{{end}}
     </div>
   </div>
   <div class="card">
