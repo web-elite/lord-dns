@@ -12,8 +12,8 @@ import (
 //go:embed templates/*
 var assets embed.FS
 type Config struct{NodeToken string;SigningKey ed25519.PrivateKey;CookieSecure bool}
-type Server struct{store *store.Store;cfg Config;mux *http.ServeMux}
-func New(st *store.Store,cfg Config)*Server{s:=&Server{store:st,cfg:cfg,mux:http.NewServeMux()};s.routes();return s}
+type Server struct{store *store.Store;cfg Config;mux *http.ServeMux;loginLimiter *requestLimiter;ipLimiter *requestLimiter}
+func New(st *store.Store,cfg Config)*Server{s:=&Server{store:st,cfg:cfg,mux:http.NewServeMux(),loginLimiter:newRequestLimiter(8,time.Minute,4096),ipLimiter:newRequestLimiter(1,30*time.Second,4096)};s.routes();return s}
 func(s *Server)Handler()http.Handler{return s.securityHeaders(s.mux)}
 func(s *Server)routes(){
 	s.mux.HandleFunc("GET /healthz",s.health)
